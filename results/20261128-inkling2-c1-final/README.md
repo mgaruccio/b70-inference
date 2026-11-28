@@ -100,3 +100,15 @@ Promoted per explicit user approval via `promote-c1-track1.sh` (immutable stage 
   - Live near-limit **408,744-token prompt + 128 output tokens:** completed in **`208.45 s`** (**−16.1% / −40.0 s** vs prior production `248.48 s`), **`0` preemptions**, `34` drafts, `94` accepted draft tokens.
   - KV cache: **`8.20 GiB` / `410,308` tokens** (`1.00×` concurrency at `409,000`).
   - Instant rollback: copy `serve-inkling.sh.pre-c1-track1-20261128-230112` back over `serve-inkling.sh` and `sudo systemctl restart inkling-inference`.
+
+---
+
+## Retained Raw Artifacts & Upstream Repositories
+
+- **Raw evidence in this directory:**
+  - Environment & host: [environment.txt](environment.txt), [host.txt](host.txt)
+  - Exact Part A launch commands & table: [partA-launch-live.txt](partA-launch-live.txt), [partA-launch-track1.txt](partA-launch-track1.txt), [partA-summarize.txt](partA-summarize.txt)
+  - Exact Part B §7 cold long-context summaries: [partB-summary-live.json](partB-summary-live.json), [partB-summary-track1.json](partB-summary-track1.json), [serve_long_sweep.py](serve_long_sweep.py)
+  - Promoted launcher & live 408,744-token verification receipt: [serve-inkling-c1-track1.sh](serve-inkling-c1-track1.sh), [promote-near-limit.json](promote-near-limit.json)
+- **Plugin repository (`mgaruccio/vllm-inkling2-xpu`):** `main` & `c1-opt/phase2-3` @ `9873e48`
+- **vLLM core DSpark early-stop patch (`mgaruccio/vllm`):** branch `c1-opt/dspark-early-stop` (standalone unified diff at [patches/vllm-inkling2-dspark-early-stop.patch](../../patches/vllm-inkling2-dspark-early-stop.patch))
