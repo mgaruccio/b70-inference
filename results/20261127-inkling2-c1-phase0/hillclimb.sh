@@ -157,6 +157,16 @@ boot() {
                 extra+=(INK2_SYCL_ROUTER_SORT=1 INK2_FUSED_CONV_MIX=1 INK2_FUSED_LOOP_BLEND=1)
             fi
             ;;
+        live-stock)
+            src=$stage
+            spec="{$base,\"num_speculative_tokens_per_batch_size\":[[1,2,7],[3,32,3]]}"
+            ;;
+        track1-final)
+            src=$here/phase2-3
+            [[ -d $src/plugin && -d $src/sparse ]]
+            spec="{$base,\"num_speculative_tokens_per_batch_size\":[[1,2,6],[3,32,3]]}"
+            extra=(INK2_DSPARK_EARLY_STOP=1 INK2_FUSED_PREFIX_MERGE=1 INK2_FUSED_PREFIX_KV_GATHER=1 INK2_PREFILL_SYCL_SORT=1 INK2_VEC_SWIGLU=1 INK2_DRAFT_QUANT=w4 INK2_DRAFT_FUSED_NORM=1 INK2_DRAFT_FOLD_GEMV=1 INK2_VERIFY_ATTN_FA2=1 INK2_VERIFY_ATTN_VARIANT=1 INK2_SYCL_ROUTER_SORT=1 INK2_FUSED_CONV_MIX=1 INK2_FUSED_LOOP_BLEND=1)
+            ;;
         *) return 2 ;;
     esac
 
@@ -178,11 +188,16 @@ boot() {
         --host 127.0.0.1 --port 18080 --served-model-name inkling-2-mini
         --language-model-only --dtype bfloat16 --max-model-len "${MAXLEN:-409000}"
         --max-num-batched-tokens 2048 --gpu-memory-utilization 0.98 --max-num-seqs 32
-        --block-size 64 --enable-prefix-caching --kv-cache-dtype fp8
+        --block-size 64 --kv-cache-dtype fp8
         --enable-prompt-tokens-details --generation-config auto --chat-template "$weights/chat_template.jinja"
         --enable-auto-tool-choice --tool-call-parser inkling --reasoning-parser inkling
         -cc.mode=none -cc.cudagraph_mode=FULL_DECODE_ONLY
         --speculative-config "$spec")
+    if [[ ${NO_PREFIX_CACHE:-0} == 1 ]]; then
+        cmd+=(--no-enable-prefix-caching)
+    else
+        cmd+=(--enable-prefix-caching)
+    fi
     if ((use_no_async)); then
         cmd+=(--no-async-scheduling)
     fi
@@ -235,6 +250,9 @@ fi
 cp -p "$live" "$out/saved-launcher.sh"
 "$py" -I -c 'import importlib.metadata as m; print("\n".join(sorted(f"{d.name}=={d.version}" for d in m.distributions())))' >"$out/environment.txt"
 { uname -a; cat /sys/class/drm/card*/device/hwmon/hwmon*/power1_cap 2>/dev/null || true; git -C "$stage/sparse" rev-parse HEAD 2>/dev/null || true; } >"$out/host.txt"
+if [[ ${COLLECT_ENV:-0} == 1 ]]; then
+    PYTHONPATH="$stage/sparse:$stage/plugin" "$py" -B -m vllm.collect_env >"$out/collect_env.txt" 2>&1 || true
+fi
 curl -fsS --max-time 5 http://127.0.0.1:8080/metrics | awk '/^vllm:num_requests_(running|waiting)\{/ { seen++; if ($NF != 0) busy=1 } END { exit(seen < 2 || busy) }'
 restore=1
 sudo -n systemctl stop "$svc"
@@ -264,6 +282,11 @@ for arm in "$@"; do
         stop_candidate
         continue
     fi
+    if [[ ${LONG_SWEEP_ONLY:-0} == 1 ]]; then
+        "$py" -B "$here/serve_long_sweep.py" "$dir" | tee "$dir/long-sweep.log"
+        stop_candidate
+        continue
+    fi
     "$py" -B "$here/checks.py" parity "$dir" ${ref:+--reference "$ref"} | tee "$dir/parity.log"
     [[ -n $ref ]] || ref=$dir
     "$py" -B "$here/checks.py" chat "$dir" | tee "$dir/chat.log"
@@ -287,9 +310,13 @@ for arm in "$@"; do
         continue
     fi
     if [[ ${QUICK:-0} == 1 ]]; then
-        bench "$dir" 1 4 8 16 32 | tee "$dir/bench.log"
+        if [[ ${PUB_BENCH:-0} == 1 ]]; then
+            bench "$dir" 1 2 4 8 16 32 | tee "$dir/bench.log"
+        else
+            bench "$dir" 1 4 8 16 32 | tee "$dir/bench.log"
+        fi
         for c in 8 32; do "$py" -B "$here/checks.py" chatc "$dir" --concurrency $c | tee -a "$dir/chat.log"; done
-        if [[ ${CAND_NEEDLES:-0} == 1 && $arm != *-ctl && $full_needle_done == 0 ]]; then
+        if [[ ${CAND_NEEDLES:-0} == 1 && $arm != *-ctl && $arm != live-stock && $full_needle_done == 0 ]]; then
             "$py" -B "$here/checks.py" needle "$dir" --tokens 200000 | tee "$dir/needle.log" || echo "NEEDLE FAILED 200000" | tee -a "$dir/needle.log"
             "$py" -B "$here/checks.py" needle "$dir" --tokens 375000 | tee -a "$dir/needle.log" || echo "NEEDLE FAILED 375000" | tee -a "$dir/needle.log"
             full_needle_done=1
