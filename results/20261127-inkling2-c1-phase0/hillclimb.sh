@@ -114,6 +114,49 @@ boot() {
                 extra=(INK2_FUSED_PREFIX_MERGE=1 INK2_FUSED_PREFIX_KV_GATHER=1 INK2_PREFILL_SYCL_SORT=1 INK2_VEC_SWIGLU=1 INK2_SDPA_SCRATCH_MIB=16)
             fi
             ;;
+        phase1-ctl|phase1-w4|phase1-w8|phase1-w8lm)
+            src=$here/phase1
+            [[ -d $src/plugin && -d $src/sparse ]]
+            spec="{$base,\"num_speculative_tokens_per_batch_size\":[[1,2,6],[3,32,3]]}"
+            extra=(INK2_DSPARK_EARLY_STOP=1 INK2_FUSED_PREFIX_MERGE=1 INK2_FUSED_PREFIX_KV_GATHER=1 INK2_PREFILL_SYCL_SORT=1 INK2_VEC_SWIGLU=1)
+            if [[ $arm == phase1-ctl ]]; then
+                extra+=(INK2_DRAFT_QUANT= INK2_DRAFT_FUSED_NORM=0)
+            elif [[ $arm == phase1-w4 ]]; then
+                extra+=(INK2_DRAFT_QUANT=w4 INK2_DRAFT_FUSED_NORM=1 INK2_DRAFT_FOLD_GEMV=1)
+            elif [[ $arm == phase1-w8 ]]; then
+                extra+=(INK2_DRAFT_QUANT=w8 INK2_DRAFT_FUSED_NORM=1)
+            else
+                extra+=(INK2_DRAFT_QUANT=w8lm_w4 INK2_DRAFT_FUSED_NORM=1 INK2_DRAFT_FOLD_GEMV=1)
+            fi
+            ;;
+        phase2-ctl|phase2-fa2)
+            src=$here/phase2-3
+            [[ -d $src/plugin && -d $src/sparse ]]
+            spec="{$base,\"num_speculative_tokens_per_batch_size\":[[1,2,6],[3,32,3]]}"
+            extra=(INK2_DSPARK_EARLY_STOP=1 INK2_FUSED_PREFIX_MERGE=1 INK2_FUSED_PREFIX_KV_GATHER=1 INK2_PREFILL_SYCL_SORT=1 INK2_VEC_SWIGLU=1 INK2_DRAFT_QUANT=w4 INK2_DRAFT_FUSED_NORM=1 INK2_DRAFT_FOLD_GEMV=1)
+            if [[ $arm == phase2-fa2 ]]; then
+                extra+=(INK2_VERIFY_ATTN_FA2=1 INK2_VERIFY_ATTN_VARIANT=1)
+            else
+                extra+=(INK2_VERIFY_ATTN_FA2=0)
+            fi
+            ;;
+        phase3-ctl|phase3-rtr|phase3-conv|phase3-blend|phase3-all)
+            src=$here/phase2-3
+            [[ -d $src/plugin && -d $src/sparse ]]
+            spec="{$base,\"num_speculative_tokens_per_batch_size\":[[1,2,6],[3,32,3]]}"
+            extra=(INK2_DSPARK_EARLY_STOP=1 INK2_FUSED_PREFIX_MERGE=1 INK2_FUSED_PREFIX_KV_GATHER=1 INK2_PREFILL_SYCL_SORT=1 INK2_VEC_SWIGLU=1 INK2_DRAFT_QUANT=w4 INK2_DRAFT_FUSED_NORM=1 INK2_DRAFT_FOLD_GEMV=1 INK2_VERIFY_ATTN_FA2=1 INK2_VERIFY_ATTN_VARIANT=1)
+            if [[ $arm == phase3-ctl ]]; then
+                extra+=(INK2_SYCL_ROUTER_SORT=0 INK2_FUSED_CONV_MIX=0 INK2_FUSED_LOOP_BLEND=0)
+            elif [[ $arm == phase3-rtr ]]; then
+                extra+=(INK2_SYCL_ROUTER_SORT=1 INK2_FUSED_CONV_MIX=0 INK2_FUSED_LOOP_BLEND=0)
+            elif [[ $arm == phase3-conv ]]; then
+                extra+=(INK2_SYCL_ROUTER_SORT=1 INK2_FUSED_CONV_MIX=1 INK2_FUSED_LOOP_BLEND=0)
+            elif [[ $arm == phase3-blend ]]; then
+                extra+=(INK2_SYCL_ROUTER_SORT=1 INK2_FUSED_CONV_MIX=0 INK2_FUSED_LOOP_BLEND=1)
+            else
+                extra+=(INK2_SYCL_ROUTER_SORT=1 INK2_FUSED_CONV_MIX=1 INK2_FUSED_LOOP_BLEND=1)
+            fi
+            ;;
         *) return 2 ;;
     esac
 
@@ -215,6 +258,12 @@ for arm in "$@"; do
         stop_candidate
         continue
     fi
+    if [[ ${DIAG_ONLY:-0} == 1 ]]; then
+        "$py" -B "$here/checks.py" chat "$dir" --depth 30000 --cases 3 | tee "$dir/chat.log"
+        grep -E "INK2_VERIFY_ATTN_DIAG" "$dir/server.log" | head -n 30 || true
+        stop_candidate
+        continue
+    fi
     "$py" -B "$here/checks.py" parity "$dir" ${ref:+--reference "$ref"} | tee "$dir/parity.log"
     [[ -n $ref ]] || ref=$dir
     "$py" -B "$here/checks.py" chat "$dir" | tee "$dir/chat.log"
@@ -240,6 +289,11 @@ for arm in "$@"; do
     if [[ ${QUICK:-0} == 1 ]]; then
         bench "$dir" 1 4 8 16 32 | tee "$dir/bench.log"
         for c in 8 32; do "$py" -B "$here/checks.py" chatc "$dir" --concurrency $c | tee -a "$dir/chat.log"; done
+        if [[ ${CAND_NEEDLES:-0} == 1 && $arm != *-ctl && $full_needle_done == 0 ]]; then
+            "$py" -B "$here/checks.py" needle "$dir" --tokens 200000 | tee "$dir/needle.log" || echo "NEEDLE FAILED 200000" | tee -a "$dir/needle.log"
+            "$py" -B "$here/checks.py" needle "$dir" --tokens 375000 | tee -a "$dir/needle.log" || echo "NEEDLE FAILED 375000" | tee -a "$dir/needle.log"
+            full_needle_done=1
+        fi
         stop_candidate
         continue
     fi
