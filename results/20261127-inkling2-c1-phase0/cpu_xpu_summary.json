@@ -1,0 +1,249 @@
+{
+  "trace": "c1-p128-graph-cpu-xpu_dp0_pp0_tp0_dcp0_ep0_rank0.1795827049957274198.pt.trace.json.gz",
+  "n_iters": 4,
+  "event_categories": {
+    "user_annotation": 4,
+    "cpu_op": 5288,
+    "xpu_driver": 2142,
+    "overhead": 66175,
+    "xpu_runtime": 364,
+    "kernel": 7064,
+    "gpu_memcpy": 36,
+    "gpu_user_annotation": 8,
+    "trace": 2
+  },
+  "gpu_event_count": 7100,
+  "total_span_ms": 380.324,
+  "span_per_iter_ms": 95.081,
+  "sum_kernel_ms": 108.197,
+  "sum_kernel_per_iter_ms": 27.049,
+  "active_gpu_ms": 108.196,
+  "active_gpu_per_iter_ms": 27.049,
+  "idle_gpu_ms": 272.128,
+  "idle_gpu_per_iter_ms": 68.032,
+  "gpu_utilization_pct": 28.45,
+  "largest_gaps_us": [
+    175896.2,
+    35865.6,
+    6081.8,
+    5973.3,
+    5958.5,
+    934.0,
+    909.3,
+    798.5,
+    383.1,
+    218.4,
+    187.2,
+    168.4,
+    165.5,
+    147.2,
+    144.2,
+    142.0,
+    141.6,
+    140.3,
+    99.2,
+    81.5
+  ],
+  "gaps_gt_300us_count": 9,
+  "gaps_gt_300us_sum_ms": 232.8,
+  "gaps_le_300us_sum_ms": 39.328,
+  "top_cpu_during_top20_gaps": [
+    {
+      "cat": "xpu_runtime",
+      "name": "urEnqueueGraphExp",
+      "overlap_us": 213530.4
+    },
+    {
+      "cat": "user_annotation",
+      "name": "execute_context_0(0)_generation_1(8)",
+      "overlap_us": 179505.5
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::to",
+      "overlap_us": 17978.3
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::_to_copy",
+      "overlap_us": 17971.6
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::empty_strided",
+      "overlap_us": 17515.6
+    },
+    {
+      "cat": "xpu_runtime",
+      "name": "urEnqueueKernelLaunchWithArgsExp",
+      "overlap_us": 899.9
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::copy_",
+      "overlap_us": 418.9
+    },
+    {
+      "cat": "xpu_runtime",
+      "name": "urEnqueueUSMMemcpy",
+      "overlap_us": 295.1
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::unbind",
+      "overlap_us": 76.1
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::index_put_",
+      "overlap_us": 61.4
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::_index_put_impl_",
+      "overlap_us": 58.8
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::empty",
+      "overlap_us": 34.0
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::max",
+      "overlap_us": 28.1
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::index",
+      "overlap_us": 21.9
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::fill_",
+      "overlap_us": 19.6
+    }
+  ],
+  "top_cpu_ops": [
+    {
+      "cat": "xpu_runtime",
+      "name": "urEnqueueGraphExp",
+      "calls": 8,
+      "total_ms": 214.671
+    },
+    {
+      "cat": "user_annotation",
+      "name": "execute_context_0(0)_generation_1(8)",
+      "calls": 4,
+      "total_ms": 195.71
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::to",
+      "calls": 48,
+      "total_ms": 133.517
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::_to_copy",
+      "calls": 28,
+      "total_ms": 133.492
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::empty_strided",
+      "calls": 32,
+      "total_ms": 132.738
+    },
+    {
+      "cat": "xpu_runtime",
+      "name": "urEnqueueKernelLaunchWithArgsExp",
+      "calls": 320,
+      "total_ms": 5.768
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::empty",
+      "calls": 92,
+      "total_ms": 4.53
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::fill_",
+      "calls": 20,
+      "total_ms": 1.599
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::index",
+      "calls": 12,
+      "total_ms": 1.292
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::copy_",
+      "calls": 52,
+      "total_ms": 0.897
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::slice",
+      "calls": 1129,
+      "total_ms": 0.871
+    },
+    {
+      "cat": "xpu_runtime",
+      "name": "urEnqueueUSMMemcpy",
+      "calls": 36,
+      "total_ms": 0.559
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::select",
+      "calls": 1008,
+      "total_ms": 0.549
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::mm",
+      "calls": 4,
+      "total_ms": 0.356
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::as_strided",
+      "calls": 2161,
+      "total_ms": 0.349
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::sum",
+      "calls": 4,
+      "total_ms": 0.344
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::unbind",
+      "calls": 4,
+      "total_ms": 0.259
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::sub",
+      "calls": 12,
+      "total_ms": 0.228
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::index_put_",
+      "calls": 4,
+      "total_ms": 0.185
+    },
+    {
+      "cat": "cpu_op",
+      "name": "aten::_index_put_impl_",
+      "calls": 4,
+      "total_ms": 0.176
+    }
+  ]
+}

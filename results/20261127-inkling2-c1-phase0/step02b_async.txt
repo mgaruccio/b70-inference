@@ -1,0 +1,77 @@
+| arm | chat_c1 | chat_c1_al | chat_c1_30k | chat_c8 | chat_c8_al | chat_c32 | chat_c32_al | rand_c1 | rand_c1_ok | rand_c4 | rand_c4_ok | rand_c8 | rand_c8_ok | rand_c16 | rand_c16_ok | rand_c32 | rand_c32_ok | startup_s | parity_exact | parity_n |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01-async-ctl | 109.0 | 3.1 | 92.3 | 317.9 | 2.4 | 765.5 | 2.4 | 68.4 | True | 163.3 | True | 238.0 | True | 310.7 | True | 397.7 | True | 24 |  |  |
+| 02-async-cand | 109.0 | 3.1 | 92.3 | 319.6 | 2.4 | 751.5 | 2.4 | 68.0 | True | 147.2 | True | 232.3 | True | 305.8 | True | 398.7 | True | 24 | 8 | 8 |
+| 03-async-ctl | 109.0 | 3.1 | 92.2 | 317.1 | 2.4 | 767.9 | 2.4 | 68.4 | True | 162.1 | True | 235.4 | True | 316.9 | True | 395.2 | True | 24 | 8 | 8 |
+=== ASYNC LOG ===
+(EngineCore pid=1102615) INFO 11-28 02:52:25 [gpu_worker.py:862] Available KV cache memory: 8.23 GiB
+(EngineCore pid=1102615) INFO 11-28 02:52:25 [kv_cache_utils.py:1236] XPU KV cache size: 401,473 tokens, Maximum concurrency for 400,000 tokens per request: 1.00x
+[
+  {
+    "arm": "01-async-ctl",
+    "chat_c1": 108.98099132230968,
+    "chat_c1_al": 3.0801603206412826,
+    "chat_c1_30k": 92.29333386792428,
+    "chat_c8": 317.938158622395,
+    "chat_c8_al": 2.3613832853025936,
+    "chat_c32": 765.4663826493469,
+    "chat_c32_al": 2.4225768321513,
+    "rand_c1": 68.3880317699542,
+    "rand_c1_ok": true,
+    "rand_c4": 163.2965899681307,
+    "rand_c4_ok": true,
+    "rand_c8": 237.9704711136538,
+    "rand_c8_ok": true,
+    "rand_c16": 310.6565617181206,
+    "rand_c16_ok": true,
+    "rand_c32": 397.69454477084713,
+    "rand_c32_ok": true,
+    "startup_s": 24
+  },
+  {
+    "arm": "02-async-cand",
+    "chat_c1": 109.01177544052595,
+    "chat_c1_al": 3.0801603206412826,
+    "chat_c1_30k": 92.27948177771886,
+    "chat_c8": 319.6421140326852,
+    "chat_c8_al": 2.441527446300716,
+    "chat_c32": 751.477982528797,
+    "chat_c32_al": 2.3779162440226056,
+    "rand_c1": 67.99557563671102,
+    "rand_c1_ok": true,
+    "rand_c4": 147.17187814923244,
+    "rand_c4_ok": true,
+    "rand_c8": 232.3452840764431,
+    "rand_c8_ok": true,
+    "rand_c16": 305.7558993211738,
+    "rand_c16_ok": true,
+    "rand_c32": 398.6741246546218,
+    "rand_c32_ok": true,
+    "parity_exact": 8,
+    "parity_n": 8,
+    "startup_s": 24
+  },
+  {
+    "arm": "03-async-ctl",
+    "chat_c1": 109.02328399780974,
+    "chat_c1_al": 3.0801603206412826,
+    "chat_c1_30k": 92.24129210201366,
+    "chat_c8": 317.13358045320166,
+    "chat_c8_al": 2.3613832853025936,
+    "chat_c32": 767.8511105247085,
+    "chat_c32_al": 2.3897884755652807,
+    "rand_c1": 68.44801802475045,
+    "rand_c1_ok": true,
+    "rand_c4": 162.0935760605563,
+    "rand_c4_ok": true,
+    "rand_c8": 235.36213938852637,
+    "rand_c8_ok": true,
+    "rand_c16": 316.8506724327273,
+    "rand_c16_ok": true,
+    "rand_c32": 395.1922577527514,
+    "rand_c32_ok": true,
+    "parity_exact": 8,
+    "parity_n": 8,
+    "startup_s": 24
+  }
+]

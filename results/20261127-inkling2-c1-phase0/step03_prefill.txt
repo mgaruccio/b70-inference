@@ -1,0 +1,151 @@
+=== PRETEST ===
+route_sort tokens=  64 (routes=  512): pt=   79.9 us | sycl=   33.0 us | speedup=2.42x
+route_sort tokens= 512 (routes= 4096): pt=  189.0 us | sycl=   67.4 us | speedup=2.80x
+route_sort tokens=2048 (routes=16384): pt=  243.4 us | sycl=  183.5 us | speedup=1.33x
+swiglu     rows=   64: scalar=    9.6 us ( 46.3 GB/s) | vec8=   12.5 us ( 35.4 GB/s) | speedup=0.77x | BITWISE_EXACT
+swiglu     rows=  512: scalar=   26.0 us (136.4 GB/s) | vec8=   27.3 us (129.6 GB/s) | speedup=0.95x | BITWISE_EXACT
+swiglu     rows= 4096: scalar=  175.4 us (161.4 GB/s) | vec8=  141.7 us (199.8 GB/s) | speedup=1.24x | BITWISE_EXACT
+swiglu     rows=16384: scalar=  817.8 us (138.5 GB/s) | vec8=  543.8 us (208.2 GB/s) | speedup=1.50x | BITWISE_EXACT
+ALL STEP 0.3 UNIT TESTS PASSED
+
+=== STEP 0.3 ABA SUMMARY ===
+[
+  {
+    "arm": "01-prefill-ctl",
+    "chat_c1": 109.12,
+    "chat_c1_30k": 92.43,
+    "cold_131k_med_s": 45.988,
+    "cold_131k_all": [
+      45.988,
+      45.965,
+      46.02
+    ],
+    "cold_cached": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "cold_ids": [
+      [
+        157
+      ],
+      [
+        158
+      ],
+      [
+        171
+      ],
+      [
+        157
+      ]
+    ],
+    "c8_med": 322.27,
+    "c8_mean": 319.66,
+    "c8_trials": [
+      322.6,
+      312.16,
+      322.27,
+      314.41,
+      326.85
+    ],
+    "c8_al_med": 2.3639,
+    "parity": null,
+    "capacity": [
+      "(EngineCore pid=1106624) INFO 11-28 03:16:13 [gpu_worker.py:862] Available KV cache memory: 8.23 GiB",
+      "(EngineCore pid=1106624) INFO 11-28 03:16:13 [kv_cache_utils.py:1236] XPU KV cache size: 412,065 tokens, Maximum concurrency for 409,000 tokens per request: 1.01x"
+    ]
+  },
+  {
+    "arm": "02-prefill-all",
+    "chat_c1": 108.48,
+    "chat_c1_30k": 87.96,
+    "cold_131k_med_s": 41.221,
+    "cold_131k_all": [
+      41.237,
+      41.18,
+      41.221
+    ],
+    "cold_cached": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "cold_ids": [
+      [
+        157
+      ],
+      [
+        158
+      ],
+      [
+        171
+      ],
+      [
+        157
+      ]
+    ],
+    "c8_med": 322.77,
+    "c8_mean": 322.83,
+    "c8_trials": [
+      322.59,
+      322.77,
+      323.37,
+      318.36,
+      327.07
+    ],
+    "c8_al_med": 2.3885,
+    "parity": "6/8",
+    "capacity": [
+      "(EngineCore pid=1107167) INFO 11-28 03:21:39 [gpu_worker.py:862] Available KV cache memory: 8.3 GiB",
+      "(EngineCore pid=1107167) INFO 11-28 03:21:39 [kv_cache_utils.py:1236] XPU KV cache size: 415,853 tokens, Maximum concurrency for 409,000 tokens per request: 1.02x"
+    ]
+  },
+  {
+    "arm": "03-prefill-ctl",
+    "chat_c1": 109.16,
+    "chat_c1_30k": 92.4,
+    "cold_131k_med_s": 46.025,
+    "cold_131k_all": [
+      46.039,
+      45.994,
+      46.025
+    ],
+    "cold_cached": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "cold_ids": [
+      [
+        157
+      ],
+      [
+        158
+      ],
+      [
+        171
+      ],
+      [
+        157
+      ]
+    ],
+    "c8_med": 327.64,
+    "c8_mean": 326.56,
+    "c8_trials": [
+      336.59,
+      327.64,
+      318.22,
+      320.43,
+      329.93
+    ],
+    "c8_al_med": 2.3917,
+    "parity": "8/8",
+    "capacity": [
+      "(EngineCore pid=1107681) INFO 11-28 03:26:45 [gpu_worker.py:862] Available KV cache memory: 8.23 GiB",
+      "(EngineCore pid=1107681) INFO 11-28 03:26:45 [kv_cache_utils.py:1236] XPU KV cache size: 412,065 tokens, Maximum concurrency for 409,000 tokens per request: 1.01x"
+    ]
+  }
+]

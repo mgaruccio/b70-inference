@@ -1,0 +1,78 @@
+| arm | chat_c1 | chat_c1_al | chat_c1_30k | chat_c8 | chat_c8_al | chat_c32 | chat_c32_al | rand_c1 | rand_c1_ok | rand_c4 | rand_c4_ok | rand_c8 | rand_c8_ok | rand_c16 | rand_c16_ok | rand_c32 | rand_c32_ok | startup_s | parity_exact | parity_n |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01-early-ctl | 110.9 | 3.1 | 96.3 | 319.7 | 2.4 | 772.4 | 2.4 | 69.9 | True | 164.7 | True | 233.5 | True | 312.8 | True | 394.8 | True | 25 |  |  |
+| 02-early-cand | 111.6 | 3.1 | 96.9 | 318.0 | 2.4 | 768.3 | 2.4 | 70.4 | True | 167.7 | True | 234.1 | True | 315.9 | True | 402.1 | True | 24 | 8 | 8 |
+| 03-early-ctl | 110.8 | 3.1 | 96.3 | 323.8 | 2.4 | 754.4 | 2.4 | 69.9 | True | 165.4 | True | 246.6 | True | 312.2 | True | 397.5 | True | 24 | 8 | 8 |
+=== EARLY STOP LOG ===
+Capturing inkling2 dspark CUDA graphs (FULL):   0%|          | 0/15 [00:00<?, ?it/s](EngineCore pid=1093551) INFO 11-28 01:03:59 [speculator.py:76] Inkling2 DSpark early-stop active_k by graph num_reqs: {1: 6, 2: 6, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3, 10: 3, 11: 3, 12: 3, 13: 3, 14: 3, 15: 3, 16: 3}
+(EngineCore pid=1093551) INFO 11-28 01:04:00 [gpu_worker.py:862] Available KV cache memory: 8.28 GiB
+(EngineCore pid=1093551) INFO 11-28 01:04:00 [kv_cache_utils.py:1236] XPU KV cache size: 414,557 tokens, Maximum concurrency for 409,000 tokens per request: 1.01x
+[
+  {
+    "arm": "01-early-ctl",
+    "chat_c1": 110.86122355652216,
+    "chat_c1_al": 3.0554455445544555,
+    "chat_c1_30k": 96.27607461888972,
+    "chat_c8": 319.6599261915549,
+    "chat_c8_al": 2.3779069767441863,
+    "chat_c32": 772.4435205428961,
+    "chat_c32_al": 2.4064837905236907,
+    "rand_c1": 69.93990756504851,
+    "rand_c1_ok": true,
+    "rand_c4": 164.66233684355677,
+    "rand_c4_ok": true,
+    "rand_c8": 233.46082332140324,
+    "rand_c8_ok": true,
+    "rand_c16": 312.8147663513489,
+    "rand_c16_ok": true,
+    "rand_c32": 394.78880300094863,
+    "rand_c32_ok": true,
+    "startup_s": 25
+  },
+  {
+    "arm": "02-early-cand",
+    "chat_c1": 111.6161651212486,
+    "chat_c1_al": 3.0554455445544555,
+    "chat_c1_30k": 96.94465227218406,
+    "chat_c8": 317.9706190987105,
+    "chat_c8_al": 2.359447004608295,
+    "chat_c32": 768.2602163016837,
+    "chat_c32_al": 2.405575935436537,
+    "rand_c1": 70.38160810851969,
+    "rand_c1_ok": true,
+    "rand_c4": 167.6768541596827,
+    "rand_c4_ok": true,
+    "rand_c8": 234.13786424065407,
+    "rand_c8_ok": true,
+    "rand_c16": 315.9148656185665,
+    "rand_c16_ok": true,
+    "rand_c32": 402.1185481509169,
+    "rand_c32_ok": true,
+    "parity_exact": 8,
+    "parity_n": 8,
+    "startup_s": 24
+  },
+  {
+    "arm": "03-early-ctl",
+    "chat_c1": 110.80671541183774,
+    "chat_c1_al": 3.0554455445544555,
+    "chat_c1_30k": 96.25288104232676,
+    "chat_c8": 323.7685866182865,
+    "chat_c8_al": 2.3781902552204177,
+    "chat_c32": 754.4150821749723,
+    "chat_c32_al": 2.369250795487417,
+    "rand_c1": 69.85656722734488,
+    "rand_c1_ok": true,
+    "rand_c4": 165.38509084220365,
+    "rand_c4_ok": true,
+    "rand_c8": 246.55774038903883,
+    "rand_c8_ok": true,
+    "rand_c16": 312.1699616114302,
+    "rand_c16_ok": true,
+    "rand_c32": 397.52789167915245,
+    "rand_c32_ok": true,
+    "parity_exact": 8,
+    "parity_n": 8,
+    "startup_s": 24
+  }
+]
