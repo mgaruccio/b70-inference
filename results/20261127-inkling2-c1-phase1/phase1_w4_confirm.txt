@@ -1,0 +1,84 @@
+| arm | chat_c1 | chat_c1_al | chat_c1_30k | chat_c8 | chat_c8_al | chat_c32 | chat_c32_al | rand_c1 | rand_c1_ok | rand_c4 | rand_c4_ok | rand_c8 | rand_c8_ok | rand_c16 | rand_c16_ok | rand_c32 | rand_c32_ok | startup_s | parity_exact | parity_n |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01-phase1-ctl | 111.7 | 3.1 | 97.0 | 331.2 | 2.4 | 759.5 | 2.4 | 70.7 | True | 167.4 | True | 252.5 | True | 321.8 | True | 407.3 | True | 27 |  |  |
+| 02-phase1-w4 | 121.0 | 3.0 | 98.3 | 326.2 | 2.3 | 773.6 | 2.4 | 75.4 | True | 176.6 | True | 242.0 | True | 324.5 | True | 408.1 | True | 23 | 8 | 8 |
+| 03-phase1-ctl | 111.8 | 3.1 | 97.1 | 317.4 | 2.3 | 771.6 | 2.4 | 70.8 | True | 154.2 | True | 244.2 | True | 322.0 | True | 410.4 | True | 24 | 8 | 8 |
+=== CAPACITY ===
+--- 01-phase1-ctl ---
+(EngineCore pid=1117690) INFO 11-28 04:54:10 [gpu_worker.py:862] Available KV cache memory: 8.36 GiB
+(EngineCore pid=1117690) INFO 11-28 04:54:10 [kv_cache_utils.py:1236] XPU KV cache size: 418,744 tokens, Maximum concurrency for 409,000 tokens per request: 1.02x
+--- 02-phase1-w4 ---
+(EngineCore pid=1119097) INFO 11-28 05:03:26 [gpu_worker.py:862] Available KV cache memory: 8.21 GiB
+(EngineCore pid=1119097) INFO 11-28 05:03:26 [kv_cache_utils.py:1236] XPU KV cache size: 410,806 tokens, Maximum concurrency for 409,000 tokens per request: 1.00x
+--- 03-phase1-ctl ---
+(EngineCore pid=1120494) INFO 11-28 05:12:33 [gpu_worker.py:862] Available KV cache memory: 8.36 GiB
+(EngineCore pid=1120494) INFO 11-28 05:12:33 [kv_cache_utils.py:1236] XPU KV cache size: 418,744 tokens, Maximum concurrency for 409,000 tokens per request: 1.02x
+[
+  {
+    "arm": "01-phase1-ctl",
+    "chat_c1": 111.71284168529152,
+    "chat_c1_al": 3.0554455445544555,
+    "chat_c1_30k": 96.98898262282184,
+    "chat_c8": 331.18079574748253,
+    "chat_c8_al": 2.376088218224028,
+    "chat_c32": 759.4881554999296,
+    "chat_c32_al": 2.397103992979377,
+    "rand_c1": 70.66739972948298,
+    "rand_c1_ok": true,
+    "rand_c4": 167.4058669170589,
+    "rand_c4_ok": true,
+    "rand_c8": 252.51425780239828,
+    "rand_c8_ok": true,
+    "rand_c16": 321.79517699472586,
+    "rand_c16_ok": true,
+    "rand_c32": 407.3209695434842,
+    "rand_c32_ok": true,
+    "startup_s": 27
+  },
+  {
+    "arm": "02-phase1-w4",
+    "chat_c1": 120.98454999576472,
+    "chat_c1_al": 3.017578125,
+    "chat_c1_30k": 98.2923411417286,
+    "chat_c8": 326.2045923898384,
+    "chat_c8_al": 2.3092957746478873,
+    "chat_c32": 773.5644363023847,
+    "chat_c32_al": 2.3881924198250726,
+    "rand_c1": 75.41267970945422,
+    "rand_c1_ok": true,
+    "rand_c4": 176.62222382818058,
+    "rand_c4_ok": true,
+    "rand_c8": 241.9986466252574,
+    "rand_c8_ok": true,
+    "rand_c16": 324.463770371054,
+    "rand_c16_ok": true,
+    "rand_c32": 408.10978366561517,
+    "rand_c32_ok": true,
+    "parity_exact": 8,
+    "parity_n": 8,
+    "startup_s": 23
+  },
+  {
+    "arm": "03-phase1-ctl",
+    "chat_c1": 111.82156823712975,
+    "chat_c1_al": 3.0554455445544555,
+    "chat_c1_30k": 97.05019635518299,
+    "chat_c8": 317.37701517027614,
+    "chat_c8_al": 2.3482501434308665,
+    "chat_c32": 771.6138354491508,
+    "chat_c32_al": 2.382725025447143,
+    "rand_c1": 70.83837042771395,
+    "rand_c1_ok": true,
+    "rand_c4": 154.20631223400895,
+    "rand_c4_ok": true,
+    "rand_c8": 244.22832817527862,
+    "rand_c8_ok": true,
+    "rand_c16": 322.03755959223975,
+    "rand_c16_ok": true,
+    "rand_c32": 410.3510437659777,
+    "rand_c32_ok": true,
+    "parity_exact": 8,
+    "parity_n": 8,
+    "startup_s": 24
+  }
+]
