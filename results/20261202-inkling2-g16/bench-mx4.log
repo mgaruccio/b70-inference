@@ -1,0 +1,63 @@
+run=/home/mike/inkling-vllm-xpu/experiments/20261202-inkling-g16/run-20261202-195014.YoxqEc
+arm 1 stock
+(APIServer pid=139902) INFO 12-02 19:50:19 [startup.py:38]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version dev
+(APIServer pid=139902) INFO 12-02 19:50:19 [startup.py:38]   █▄█▀ █     █     █     █  model   /home/mike/inkling-vllm-xpu/weights-ed40e7da625f594fc9c4990f5f66be24873c22d7
+(APIServer pid=139902) INFO 12-02 19:50:19 [startup.py:38]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(APIServer pid=139902) INFO 12-02 19:50:19 [startup.py:38] 
+(APIServer pid=139902) INFO 12-02 19:50:19 [startup.py:96] non-default args: {'model_tag': '/home/mike/inkling-vllm-xpu/weights-ed40e7da625f594fc9c4990f5f66be24873c22d7', 'chat_template': '/home/mike/inkling-vllm-xpu/weights-ed40e7da625f594fc9c4990f5f66be24873c22d7/chat_template.jinja', 'host': '127.0.0.1', 'port': 18090, 'model': '/home/mike/inkling-vllm-xpu/weights-ed40e7da625f594fc9c4990f5f66be24873c22d7', 'dtype': 'bfloat16', 'max_model_len': 32768, 'served_model_name': ['inkling-g16-ab'], 'generation_config': 'vllm', 'reasoning_parser': 'inkling', 'block_size': 64, 'gpu_memory_utilization': 0.94, 'kv_cache_dtype': 'fp8', 'enable_prefix_caching': False, 'language_model_only': True, 'max_num_batched_tokens': 2048, 'max_num_seqs': 32, 'async_scheduling': False, 'compilation_config': {'mode': <CompilationMode.NONE: 0>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': [], 'ir_enable_torch_wrap': None, 'splitting_ops': None, 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_token_budget': 5120, 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': None, 'compile_ranges_endpoints': None, 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_DECODE_ONLY: (2, 0)>, 'use_breakable_cudagraph': None, 'cudagraph_num_of_warmups': 0, 'cudagraph_capture_sizes': None, 'prefill_cudagraph_capture_token_sizes': None, 'max_prefill_cudagraph_capture_tokens': None, 'decode_cudagraph_capture_request_sizes': None, 'max_decode_cudagraph_capture_requests': None, 'max_decode_cudagraph_capture_tokens': None, 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': None, 'pass_config': {}, 'max_cudagraph_capture_size': None, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': None, 'static_all_moe_layers': []}}
+(APIServer pid=139902) INFO 12-02 19:50:23 [model.py:788] Resolved architecture: Inkling2LoopForConditionalGeneration
+(APIServer pid=139902) INFO 12-02 19:50:23 [model.py:843] Defaulting to tokenizer_mode='inkling' for Inkling2LoopForConditionalGeneration
+(APIServer pid=139902) INFO 12-02 19:50:23 [model.py:2404] Using max model len 32768
+(APIServer pid=139902) INFO 12-02 19:50:23 [model.py:1040] All limits of multimodal modalities supported by the model are set to 0, running in text-only mode.
+(APIServer pid=139902) INFO 12-02 19:50:23 [model.py:1097] Disabled mm_prefix attention mode because multimodal inputs are configuration-disabled. Attention backends without mm_prefix support may now be selected.
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/entrypoints/cli/main.py", line 123, in <module>
+    main()
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/entrypoints/cli/main.py", line 117, in main
+    args.dispatch_function(args)
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/entrypoints/cli/serve.py", line 156, in cmd
+    uvloop.run(run_server(args))
+  File "/home/mike/inkling-vllm-xpu/sparse-69444/.venv/lib/python3.12/site-packages/uvloop/__init__.py", line 96, in run
+    return __asyncio.run(
+           ^^^^^^^^^^^^^^
+  File "/home/mike/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/home/mike/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "uvloop/loop.pyx", line 1515, in uvloop.loop.Loop.run_until_complete
+  File "/home/mike/inkling-vllm-xpu/sparse-69444/.venv/lib/python3.12/site-packages/uvloop/__init__.py", line 48, in wrapper
+    return await main
+           ^^^^^^^^^^
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/entrypoints/launchers/api_server/entry.py", line 176, in run_server
+    await run_server_worker(listen_address, sock, args, **uvicorn_kwargs)
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/entrypoints/launchers/api_server/entry.py", line 190, in run_server_worker
+    async with build_async_engine_client(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mike/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/entrypoints/launchers/api_server/entry.py", line 60, in build_async_engine_client
+    async with build_async_engine_client_from_engine_args(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mike/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/entrypoints/launchers/api_server/entry.py", line 82, in build_async_engine_client_from_engine_args
+    vllm_config = engine_args.create_engine_config(usage_context=usage_context)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/engine/arg_utils.py", line 2295, in create_engine_config
+    model_config = self.create_model_config()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mike/inkling-vllm-xpu/c1-track1-20261128/sparse/vllm/engine/arg_utils.py", line 2009, in create_model_config
+    return ModelConfig(
+           ^^^^^^^^^^^^
+  File "/home/mike/inkling-vllm-xpu/sparse-69444/.venv/lib/python3.12/site-packages/pydantic/_internal/_dataclasses.py", line 121, in __init__
+    s.__pydantic_validator__.validate_python(ArgsKwargs(args, kwargs), self_instance=s)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for ModelConfig
+  Value error, inkling2 quantization is currently not supported in xpu. [type=value_error, input_value=ArgsKwargs((), {'model': ...rer_num_workers': None}), input_type=ArgsKwargs]
+    For further information visit https://errors.pydantic.dev/2.14/v/value_error
+production /health ready
