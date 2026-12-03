@@ -1,0 +1,396 @@
+diff --git a/src/vllm_inkling2_xpu/moe_g16.py b/src/vllm_inkling2_xpu/moe_g16.py
+index 58b5987..2c85c6f 100644
+--- a/src/vllm_inkling2_xpu/moe_g16.py
++++ b/src/vllm_inkling2_xpu/moe_g16.py
+@@ -17,6 +17,7 @@ from vllm.triton_utils import tl, triton
+ 
+ from .ops._codec import swiglu
+ from .ops.moe import validate_config
++from .ops.moe_g16_xmx import g16_xmx_gemm, g16_xmx_layout
+ 
+ if TYPE_CHECKING:
+     from hf_int4_g16_xpu.moe import PackedExperts
+@@ -104,6 +105,16 @@ class Inkling2G16Experts(nn.Module):
+         self.backend = os.environ.get("HF_INT4_G16_BACKEND", "auto")
+         if self.backend not in ("auto", "native", "triton"):
+             raise ValueError(f"Invalid HF_INT4_G16_BACKEND: {self.backend}")
++        xmx_min_tokens = os.environ.get("INK2_G16_XMX_MIN_TOKENS", "0")
++        try:
++            self.xmx_min_tokens = int(xmx_min_tokens)
++        except ValueError:
++            self.xmx_min_tokens = -1
++        if self.xmx_min_tokens < 0:
++            raise ValueError(
++                "INK2_G16_XMX_MIN_TOKENS expects a nonnegative integer, "
++                f"got {xmx_min_tokens!r}"
++            )
+         experts = config.n_routed_experts
+         hidden, inter = config.hidden_size, config.intermediate_size
+         validate_config(
+@@ -168,10 +179,12 @@ class Inkling2G16Experts(nn.Module):
+             native = self._kernels.native_l0
+             native._admitted_module(native.build_extension(), self.w13.q_pack.device)
+         logger.info(
+-            "Loaded Inkling2 HF-INT4-G16 experts layer %d (%s -> G16, backend=%s): %s",
++            "Loaded Inkling2 HF-INT4-G16 experts layer %d "
++            "(%s -> G16, backend=%s, xmx_min_tokens=%d): %s",
+             self.layer_id,
+             self.source_format,
+             self.backend,
++            self.xmx_min_tokens if self.backend != "triton" else 0,
+             self.path,
+         )
+         return loaded
+@@ -183,7 +196,7 @@ class Inkling2G16Experts(nn.Module):
+         presorted: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]
+         | None = None,
+     ) -> torch.Tensor:
+-        # Stock router sort metadata is not layout-compatible with upstream buckets.
++        # The stock CUTLASS metadata is not the tile layout used here.
+         ids, weights, is_padding = routing
+         if is_padding is not None:
+             if (
+@@ -203,33 +216,50 @@ class Inkling2G16Experts(nn.Module):
+         # inherit upstream generic MoE's FP32 down output or split-half SwiGLU.
+         out = torch.empty_like(x)
+         slots = ids.shape[1]
++        use_xmx = (
++            0 < self.xmx_min_tokens <= x.shape[0]
++            and self.backend != "triton"  # XMX reuses the native FWHT.
++            and x.is_xpu
++            and x.dtype == torch.bfloat16
++            and x.is_contiguous()
++            and x.data_ptr() % 16 == 0
++        )
+         for start in range(0, x.shape[0], chunk_tokens):
+             stop = min(start + chunk_tokens, x.shape[0])
+             xc = x[start:stop]
+             chunk_ids = ids[start:stop]
+             pad = is_padding[start:stop] if is_padding is not None else None
+-            if pad is not None:
+-                chunk_ids = chunk_ids.masked_fill(pad[:, None], -1)
+-            flat_ids = chunk_ids.flatten().contiguous()
+-            # As in upstream: shape/address checks only, never read live routes
+-            # on the host. One bucket descriptor is reused for both projections.
+-            grouped = (
+-                self.backend != "triton"
+-                and xc.shape[0] >= kernels.GROUPED_MIN_TOKENS
+-                and kernels._native_ok(xc, flat_ids, w13, torch.bfloat16)
+-                and w2._native_aligned()
+-                and kernels.native_l0.packed_weight_surface_error(w2.q_pack) is None
+-            )
+-            if grouped:
+-                buckets = kernels.native_l0.moe_bucket_native(flat_ids, w13.num_experts)
+-                gate_up = kernels.moe_grouped_gemm(
+-                    xc, buckets, w13, slots, torch.bfloat16
+-                )
++            pairs = chunk_ids.numel()
++            layout = None
++            grouped = False
++            # The threshold applies to the forward M (even if it exceeds our
++            # chunk cap), but a short remainder still uses the original path.
++            if use_xmx and stop - start >= min(self.xmx_min_tokens, chunk_tokens):
++                layout = g16_xmx_layout(chunk_ids, pad, w13.num_experts)
++                gate_up = g16_xmx_gemm(xc, layout, w13, slots)
+             else:
+-                gate_up = kernels.moe_pair_gemm(
+-                    xc, flat_ids, w13, slots, torch.bfloat16, self.backend
++                if pad is not None:
++                    chunk_ids = chunk_ids.masked_fill(pad[:, None], -1)
++                flat_ids = chunk_ids.flatten().contiguous()
++                # Shape/address checks only; live routes stay on device.
++                grouped = (
++                    self.backend != "triton"
++                    and xc.shape[0] >= kernels.GROUPED_MIN_TOKENS
++                    and kernels._native_ok(xc, flat_ids, w13, torch.bfloat16)
++                    and w2._native_aligned()
++                    and kernels.native_l0.packed_weight_surface_error(w2.q_pack) is None
+                 )
+-            pairs = flat_ids.numel()
++                if grouped:
++                    buckets = kernels.native_l0.moe_bucket_native(
++                        flat_ids, w13.num_experts
++                    )
++                    gate_up = kernels.moe_grouped_gemm(
++                        xc, buckets, w13, slots, torch.bfloat16
++                    )
++                else:
++                    gate_up = kernels.moe_pair_gemm(
++                        xc, flat_ids, w13, slots, torch.bfloat16, self.backend
++                    )
+             swiglu_fn = self._cutlass_swiglu
+             if pairs >= 1024 and self._cutlass_swiglu_vec is not None:
+                 swiglu_fn = self._cutlass_swiglu_vec
+@@ -245,7 +275,9 @@ class Inkling2G16Experts(nn.Module):
+                     self.up_cap,
+                     256,
+                 )
+-            if grouped:
++            if layout is not None:
++                down = g16_xmx_gemm(activation, layout, w2, 1)
++            elif grouped:
+                 down = kernels.moe_grouped_gemm(
+                     activation, buckets, w2, 1, torch.bfloat16
+                 )
+diff --git a/src/vllm_inkling2_xpu/ops/moe_g16_xmx.py b/src/vllm_inkling2_xpu/ops/moe_g16_xmx.py
+new file mode 100644
+index 0000000..aaf0d2f
+--- /dev/null
++++ b/src/vllm_inkling2_xpu/ops/moe_g16_xmx.py
+@@ -0,0 +1,140 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Grouped BF16 XMX GEMMs over Inkling's canonical HF-INT4-G16 storage."""
++
++from __future__ import annotations
++
++from typing import TYPE_CHECKING
++
++import torch
++from vllm.model_executor.layers.fused_moe.moe_align_block_size import (
++    moe_align_block_size,
++)
++from vllm.triton_utils import tl, triton
++
++if TYPE_CHECKING:
++    from hf_int4_g16_xpu.moe import PackedExperts
++
++_BM, _BN, _BK = 32, 64, 32
++
++
++@triton.jit
++def _sort_keys(Ids, IsPadding, Keys, routes, TOPK: tl.constexpr, E: tl.constexpr):
++    pair = tl.program_id(0) * 256 + tl.arange(0, 256)
++    expert = tl.load(Ids + pair, pair < routes, 0)
++    live = (expert >= 0) & (expert < E)
++    if IsPadding is not None:
++        live &= ~tl.load(IsPadding + pair // TOPK, pair < routes, True)
++    # Keep invalid routes in a sentinel expert tile, whose GEMM writes zeros.
++    tl.store(Keys + pair, tl.where(live, expert, E), pair < routes)
++
++
++def g16_xmx_layout(
++    ids: torch.Tensor, is_padding: torch.Tensor | None, num_experts: int
++) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
++    """Build device-only tiles of original pair indices, shared by both GEMMs."""
++    keys = torch.empty(ids.shape, dtype=torch.int32, device=ids.device)
++    _sort_keys[(triton.cdiv(ids.numel(), 256),)](
++        ids.contiguous(), is_padding, keys, ids.numel(), ids.shape[1], num_experts
++    )
++    return moe_align_block_size(keys, _BM, num_experts + 1, pad_sorted_ids=True)
++
++
++@triton.jit
++def _grouped_gemm(
++    X,
++    Q,
++    U,
++    D,
++    SortedIds,
++    TileExpert,
++    NumPadded,
++    Out,
++    routes,
++    E: tl.constexpr,
++    N: tl.constexpr,
++    K: tl.constexpr,
++    IN_DIV: tl.constexpr,
++    BM: tl.constexpr,
++    BN: tl.constexpr,
++    BK: tl.constexpr,
++):
++    tile = tl.program_id(1)
++    first = tile * BM
++    if first < tl.load(NumPadded):
++        pair = tl.load(SortedIds + first + tl.arange(0, BM))
++        live = (pair >= 0) & (pair < routes)
++        expert = tl.load(TileExpert + tile)
++        col = tl.program_id(0) * BN + tl.arange(0, BN)
++        acc = tl.zeros((BM, BN), tl.float32)
++        if (expert >= 0) & (expert < E):
++            xrow = (pair // IN_DIV) * K
++            qbase = Q + expert * (K // 8) * N + col
++            ubase = U + expert * (K // 64) * N + col
++            # Within each Q word, the low and high nibbles of the four bytes
++            # encode lanes 0..3 and 4..7 respectively. U has one nibble per 16 K.
++            lane = tl.arange(0, 8)
++            qshift = (lane % 4) * 8 + (lane // 4) * 4
++            words = tl.arange(0, BK // 8)
++            for block in range(K // BK):
++                k0 = block * BK
++                k = k0 + tl.arange(0, BK)
++                a = tl.load(X + xrow[:, None] + k[None, :], live[:, None], 0)
++                qp = tl.load(
++                    qbase[None, :] + (k0 // 8 + words[:, None]) * N,
++                    col[None, :] < N,
++                    0,
++                )
++                up = tl.load(ubase + (k0 // 64) * N, col < N, 0).to(tl.int32)
++                ushift = ((k0 // 8 + words) // 2 % 4) * 4
++                u = ((up[None, :] >> ushift[:, None]) & 15) + 1
++                q = ((qp[:, None, :] >> qshift[None, :, None]) & 15) - 8
++                # q*u is an integer in [-128, 112] and exact in BF16. Keeping
++                # d_row out of this cast avoids rounding the weight row scale.
++                b = tl.reshape((q * u[:, None, :]).to(tl.bfloat16), (BK, BN))
++                acc = tl.dot(a, b, acc)
++            acc *= tl.load(D + expert * N + col, col < N, 0)[None, :]
++        # Scatter to the original pair order. Alignment pads never write;
++        # real pairs belonging to the sentinel expert write explicit zeros.
++        tl.store(
++            Out + pair[:, None] * N + col[None, :],
++            acc,
++            live[:, None] & (col[None, :] < N),
++        )
++
++
++def g16_xmx_gemm(
++    x: torch.Tensor,
++    layout: tuple[torch.Tensor, torch.Tensor, torch.Tensor],
++    projection: PackedExperts,
++    in_div: int,
++) -> torch.Tensor:
++    """Rotate BF16 activations and return a BF16 result in original pair order.
++
++    Inkling's w13 uses in_div=top-k; w2 uses in_div=1. Their retained weights
++    have no bias correction. The caller supplies contiguous BF16 XPU input.
++    """
++    from hf_int4_g16_xpu.native_l0 import moe_rotate_native
++
++    # Upstream performs the exact FP32 FWHT. Only the DPAS operand is rounded.
++    x_rot = moe_rotate_native(x, projection.signs).to(torch.bfloat16)
++    routes = x.shape[0] * in_div
++    out = x.new_empty((routes, projection.n))
++    _grouped_gemm[(triton.cdiv(projection.n, _BN), layout[1].numel())](
++        x_rot,
++        projection.q_pack,
++        projection.u_pack,
++        projection.d_row,
++        *layout,
++        out,
++        routes,
++        projection.num_experts,
++        projection.n,
++        projection.k,
++        in_div,
++        _BM,
++        _BN,
++        _BK,
++        num_warps=4,
++    )
++    return out
+diff --git a/tests/test_moe_g16.py b/tests/test_moe_g16.py
+index 53516be..0e627e4 100644
+--- a/tests/test_moe_g16.py
++++ b/tests/test_moe_g16.py
+@@ -34,6 +34,7 @@ def _stock_options(monkeypatch):
+     monkeypatch.delenv("INK2_HF_INT4_G16_DIR", raising=False)
+     monkeypatch.delenv("INK2_CUTLASS_MOE", raising=False)
+     monkeypatch.delenv("HF_INT4_G16_BACKEND", raising=False)
++    monkeypatch.delenv("INK2_G16_XMX_MIN_TOKENS", raising=False)
+ 
+ 
+ class _TinyModel(Inkling2ForConditionalGeneration):
+@@ -202,12 +203,23 @@ def test_bad_layer_filename_rejected(tmp_path, monkeypatch, name, error):
+         g16_layer_paths(_CONFIG.num_hidden_layers)
+ 
+ 
+-@pytest.mark.parametrize("tokens", [3, 16])
++@pytest.mark.parametrize("threshold", ["-1", "512.0"])
++def test_bad_xmx_threshold_rejected(tmp_path, monkeypatch, threshold):
++    pytest.importorskip("hf_int4_g16_xpu")
++    monkeypatch.setenv("INK2_G16_XMX_MIN_TOKENS", threshold)
++    with pytest.raises(ValueError, match="INK2_G16_XMX_MIN_TOKENS"):
++        Inkling2G16Experts(_CONFIG, "mxfp8", 1, tmp_path / "layer-01.safetensors")
++
++
++@pytest.mark.parametrize(("tokens", "xmx_min_tokens"), [(3, 32), (16, 0), (65, 32)])
+ @torch.inference_mode()
+-def test_xpu_graph_replays_live_routing_and_padding(tmp_path, monkeypatch, tokens):
++def test_xpu_graph_replays_live_routing_and_padding(
++    tmp_path, monkeypatch, tokens, xmx_min_tokens
++):
+     if not torch.xpu.is_available():
+         pytest.skip("requires Intel XPU")
+     monkeypatch.setenv("HF_INT4_G16_BACKEND", "native")
++    monkeypatch.setenv("INK2_G16_XMX_MIN_TOKENS", str(xmx_min_tokens))
+     path = tmp_path / "layer-01.safetensors"
+     _pack_file(path, 1)
+     with torch.device("xpu"):
+@@ -226,6 +238,8 @@ def test_xpu_graph_replays_live_routing_and_padding(tmp_path, monkeypatch, token
+     graph.replay()
+     before = captured.clone()
+     ids[:, 0] = 1
++    ids[0, 0] = -3
++    ids[2] = _CONFIG.n_routed_experts + 1
+     weights[:, 0] = 0.75
+     padding[1] = True
+     x[1] = float("nan")
+@@ -235,5 +249,5 @@ def test_xpu_graph_replays_live_routing_and_padding(tmp_path, monkeypatch, token
+         captured, bank(x, (ids, weights, padding)), atol=0, rtol=0
+     )
+     assert torch.isfinite(captured).all()
+-    assert not captured[1].any()
++    assert not captured[1:3].any()
+     assert not torch.equal(before[0], captured[0])
+diff --git a/tests/test_moe_g16_xmx.py b/tests/test_moe_g16_xmx.py
+new file mode 100644
+index 0000000..f0ec2c6
+--- /dev/null
++++ b/tests/test_moe_g16_xmx.py
+@@ -0,0 +1,56 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Projection parity at Inkling 2 Mini's real K/N dimensions."""
++
++import math
++
++import pytest
++import torch
++
++from vllm_inkling2_xpu.ops.moe_g16_xmx import g16_xmx_gemm, g16_xmx_layout
++
++
++@pytest.mark.parametrize(("k", "in_div"), [(2304, 8), (1152, 1)], ids=["w13", "w2"])
++@torch.inference_mode()
++def test_grouped_xmx_against_fp32(k, in_div):
++    if not torch.xpu.is_available():
++        pytest.skip("requires Intel XPU")
++    fmt = pytest.importorskip("hf_int4_g16_xpu.format")
++    moe = pytest.importorskip("hf_int4_g16_xpu.moe")
++    n, experts, tokens, topk = 2304, 3, 41, 8
++    rng = torch.Generator(device="cpu").manual_seed(616)
++    q = torch.randint(
++        -(2**31), 2**31, (experts, k // 8, n), dtype=torch.int32, generator=rng
++    )
++    u = torch.randint(
++        -(2**15), 2**15, (experts, k // 64, n), dtype=torch.int16, generator=rng
++    )
++    d = (0.5 + torch.rand(experts, n, generator=rng)) / (45 * math.sqrt(k))
++    signs = fmt.signs_for_k(k)
++    x = torch.randn(tokens * topk // in_div, k, generator=rng).bfloat16()
++    ids = torch.randint(experts, (tokens, topk), dtype=torch.int32, generator=rng)
++    ids[:21] = 1  # Multiple tiles plus partially filled tiles for other experts.
++    ids[::7, 1] = -3
++    ids[::11, 5] = experts + 1
++    padding = torch.arange(tokens) % 13 == 0
++
++    # Independent FP32 math over the logical weights, with no operand rounding.
++    flat_ids = ids.masked_fill(padding[:, None], -1).flatten()
++    rot = fmt.rotate_had_noperm(x, signs)
++    ref = torch.zeros(ids.numel(), n)
++    for expert in range(experts):
++        pair = torch.where(flat_ids == expert)[0]
++        w = fmt.unpack_hf_int4_reference(q[expert], u[expert]).float()
++        ref[pair] = (rot[pair // in_div] @ w.T) * d[expert]
++
++    projection = moe.PackedExperts(*(t.to("xpu") for t in (q, u, d, signs)))
++    layout = g16_xmx_layout(ids.to("xpu"), padding.to("xpu"), experts)
++    out = g16_xmx_gemm(x.to("xpu"), layout, projection, in_div)
++    assert out.dtype == torch.bfloat16
++    out = out.cpu().float()
++    valid = (flat_ids >= 0) & (flat_ids < experts)
++    assert torch.count_nonzero(out[~valid]) == 0
++    # Expect BF16 error from both the rotated activation and the output store.
++    # Also bound RMS relative error so a generous near-zero floor cannot hide it.
++    torch.testing.assert_close(out, ref, atol=0.014, rtol=0.02)
++    assert (out - ref).norm() / ref.norm() < 0.0045

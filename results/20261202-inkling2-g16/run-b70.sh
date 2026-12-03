@@ -23,7 +23,7 @@ export INK2_FUSED_PREFIX_MERGE=1 INK2_FUSED_PREFIX_KV_GATHER=1 INK2_PREFILL_SYCL
 export INK2_SYCL_ROUTER_SORT=1 INK2_FUSED_CONV_MIX=1 INK2_FUSED_LOOP_BLEND=1
 export TRITON_CACHE_DIR=$base/triton HF_HUB_OFFLINE=1 VLLM_NO_USAGE_STATS=1
 export NEOReadDebugKeys=1 ForcePreemptionMode=3 VLLM_LOGGING_LEVEL=INFO
-unset VLLM_API_KEY OPENAI_API_KEY INK2_HF_INT4_G16_DIR
+unset VLLM_API_KEY OPENAI_API_KEY INK2_HF_INT4_G16_DIR INK2_G16_XMX_MIN_TOKENS
 py=$v/bin/python
 unit=inkling-inference.service
 port=${BENCH_PORT:-18090}
@@ -37,6 +37,10 @@ for arm; do
     case "$arm" in
         stock) ;;
         mx4|all24) test -s "$base/$arm/layer-23.safetensors" ;;
+        all24-xmx)
+            test -s "$base/all24/layer-23.safetensors"
+            [[ ${BENCH_XMX_MIN_TOKENS:-64} =~ ^[1-9][0-9]*$ ]]
+            ;;
         *) echo "unknown arm $arm" >&2; exit 2 ;;
     esac
 done
@@ -89,8 +93,14 @@ for arm; do
     idx=$((idx + 1))
     dir=$(printf '%s/%02d-%s' "$run" "$idx" "$arm")
     mkdir "$dir"
-    unset INK2_HF_INT4_G16_DIR
-    if [[ $arm != stock ]]; then export INK2_HF_INT4_G16_DIR="$base/$arm"; fi
+    unset INK2_HF_INT4_G16_DIR INK2_G16_XMX_MIN_TOKENS
+    case "$arm" in
+        mx4|all24) export INK2_HF_INT4_G16_DIR="$base/$arm" ;;
+        all24-xmx)
+            export INK2_HF_INT4_G16_DIR="$base/all24"
+            export INK2_G16_XMX_MIN_TOKENS=${BENCH_XMX_MIN_TOKENS:-64}
+            ;;
+    esac
     env | sort | grep -E '^(INK2_|HF_INT4_G16_|PYTHONPATH=|.*LIBRARY_PATH=|CXX=|TRITON_|VLLM_|OCL_|NEO|ForcePreemption)' > "$dir/env.txt"
     printf '%q ' "$py" "${args[@]}" "${common[@]}" > "$dir/launch.txt"; printf '\n' >> "$dir/launch.txt"
     echo "arm $idx $arm"
@@ -104,12 +114,17 @@ for arm; do
     want=()
     case "$arm" in
         mx4) mapfile -t want < <(seq 20 23) ;;
-        all24) mapfile -t want < <(seq 0 23) ;;
+        all24|all24-xmx) mapfile -t want < <(seq 0 23) ;;
     esac
     if [[ "${loaded[*]}" != "${want[*]}" ]]; then
         printf 'G16 layers loaded: [%s], expected [%s]\n' "${loaded[*]}" "${want[*]}" >&2; exit 1
     fi
     if (( ${#want[@]} )); then echo "verified G16 layers: ${loaded[*]}"; fi
+    if [[ $arm == all24-xmx ]]; then
+        mapfile -t xmx_loaded < <(sed -nE "s/.*Loaded Inkling2 HF-INT4-G16 experts layer ([0-9]+) .*xmx_min_tokens=${INK2_G16_XMX_MIN_TOKENS}\\):.*/\\1/p" "$dir/server.log" | sort -nu)
+        [[ "${xmx_loaded[*]}" == "${want[*]}" ]] || { echo 'XMX threshold not confirmed on every bank' >&2; exit 1; }
+        echo "verified XMX threshold: $INK2_G16_XMX_MIN_TOKENS"
+    fi
     curl -fsS -m 180 "$url/v1/completions" -H 'Content-Type: application/json' \
          -d '{"model":"inkling-g16-ab","prompt":"A pound of feathers and a pound of lead weigh","max_tokens":16,"temperature":0,"ignore_eos":true,"logprobs":1,"return_token_ids":true}' > "$dir/smoke.json"
     jq -e '(.usage.completion_tokens == 16) and ((.choices[0].token_ids | length) == 16) and ((.choices[0].logprobs.token_logprobs | length) == 16)' "$dir/smoke.json" >/dev/null
